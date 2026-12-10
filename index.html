@@ -1,0 +1,1140 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HackPass</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap');
+
+  :root {
+    --ink: #16213A;
+    --ink-deep: #101A2E;
+    --paper: #E8E2CF;
+    --paper-dim: #DCD5BE;
+    --crimson: #A6373F;
+    --crimson-deep: #832C33;
+    --teal: #2E6E64;
+    --gold: #B08B4F;
+    --text-on-ink: #E9E6DA;
+    --text-on-ink-dim: #9CA4B8;
+    --text-on-paper: #2B2A28;
+    --text-on-paper-dim: #6B6558;
+    --serif: 'Fraunces', Georgia, serif;
+    --mono: 'IBM Plex Mono', Consolas, monospace;
+    --sans: 'Inter', system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100vh; }
+
+  body {
+    background: var(--ink);
+    background-image:
+      radial-gradient(circle at 10% 0%, rgba(176,139,79,0.09), transparent 40%),
+      radial-gradient(circle at 90% 30%, rgba(46,110,100,0.10), transparent 45%);
+    color: var(--text-on-ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: inherit; }
+
+  header {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 3.2rem 1.5rem 1.5rem;
+  }
+
+  .wordmark {
+    font-family: var(--serif);
+    font-size: 2.4rem;
+    font-weight: 600;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  .wordmark span { color: var(--gold); }
+
+  header .lede {
+    margin: 0.6rem 0 0;
+    color: var(--text-on-ink-dim);
+    font-size: 1rem;
+    max-width: 520px;
+    line-height: 1.55;
+  }
+
+  main {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 1.5rem 4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2.5rem;
+  }
+
+  section h2 {
+    font-family: var(--serif);
+    font-size: 1.3rem;
+    font-weight: 600;
+    margin: 0 0 1rem;
+    color: var(--text-on-ink);
+  }
+
+  section .section-note {
+    color: var(--text-on-ink-dim);
+    font-size: 0.88rem;
+    margin: -0.6rem 0 1.1rem;
+    max-width: 560px;
+    line-height: 1.5;
+  }
+
+  /* ---- Ticket / boarding-pass card ---- */
+
+  .ticket-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.1rem;
+  }
+
+  .ticket {
+    background: var(--paper);
+    color: var(--text-on-paper);
+    border-radius: 4px;
+    position: relative;
+    display: flex;
+    box-shadow: 0 18px 40px -18px rgba(0,0,0,0.55);
+    overflow: hidden;
+  }
+
+  .ticket-main {
+    flex: 1;
+    padding: 1.3rem 1.2rem;
+  }
+
+  .ticket-stub {
+    width: 84px;
+    flex-shrink: 0;
+    background: var(--paper-dim);
+    border-left: 2px dashed rgba(43,42,40,0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    writing-mode: vertical-rl;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    color: var(--text-on-paper-dim);
+    padding: 0.6rem 0;
+  }
+
+  .ticket-event {
+    font-family: var(--serif);
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin: 0 0 0.2rem;
+  }
+
+  .ticket-date {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--text-on-paper-dim);
+    margin-bottom: 1rem;
+  }
+
+  .ticket button {
+    width: 100%;
+    padding: 0.65rem 0.8rem;
+    background: var(--crimson);
+    color: var(--paper);
+    border: none;
+    border-radius: 4px;
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 0.86rem;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+
+  .ticket button:hover { background: var(--crimson-deep); }
+  .ticket button:active { transform: translateY(1px); }
+
+  .ticket-status {
+    margin-top: 0.65rem;
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    line-height: 1.5;
+    min-height: 1.2em;
+  }
+
+  .ticket-status.ok { color: var(--teal); }
+  .ticket-status.blocked { color: var(--crimson-deep); }
+
+  .fake-claim-btn {
+    width: auto;
+    margin-top: 0.55rem;
+    padding: 0;
+    background: none;
+    color: var(--text-on-paper-dim);
+    font-family: var(--sans);
+    font-weight: 500;
+    font-size: 0.74rem;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .fake-claim-btn:hover { color: var(--crimson-deep); background: none; }
+
+  /* ---- Identity input ---- */
+
+  .identity-row {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 1.3rem;
+  }
+
+  .identity-row label {
+    font-size: 0.82rem;
+    color: var(--text-on-ink-dim);
+  }
+
+  .identity-row input {
+    flex: 1;
+    min-width: 220px;
+    background: rgba(0,0,0,0.25);
+    border: 1px solid rgba(233,230,218,0.18);
+    border-radius: 5px;
+    color: var(--text-on-ink);
+    padding: 0.55rem 0.7rem;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+  }
+
+  .identity-row input:focus {
+    outline: none;
+    border-color: var(--gold);
+  }
+
+  .identity-row button {
+    background: none;
+    border: 1px solid rgba(233,230,218,0.25);
+    color: var(--text-on-ink-dim);
+    padding: 0.5rem 0.8rem;
+    border-radius: 5px;
+    font-family: var(--sans);
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+
+  .identity-row button:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* ---- Passport page ---- */
+
+  .passport-page {
+    background: var(--paper);
+    color: var(--text-on-paper);
+    border-radius: 6px;
+    padding: 1.6rem;
+    box-shadow: 0 18px 40px -18px rgba(0,0,0,0.55);
+  }
+
+  .passport-page .id-line {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--text-on-paper-dim);
+    margin-bottom: 1.1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px dashed rgba(43,42,40,0.25);
+  }
+
+  .stamp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 1rem;
+  }
+
+  .stamp {
+    border: 2px solid var(--teal);
+    border-radius: 50%;
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0.8rem;
+    transform: rotate(-4deg);
+    position: relative;
+  }
+
+  .stamp::before {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border: 1px dashed var(--teal);
+    border-radius: 50%;
+    opacity: 0.5;
+  }
+
+  .stamp .name {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 0.82rem;
+    color: var(--teal);
+    line-height: 1.2;
+  }
+
+  .stamp .date {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--text-on-paper-dim);
+    margin-top: 0.3rem;
+  }
+
+  .stamp-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .share-btn {
+    width: auto;
+    padding: 0.3rem 0.7rem;
+    background: rgba(46,110,100,0.12);
+    color: var(--teal);
+    border: 1px solid rgba(46,110,100,0.35);
+    border-radius: 100px;
+    font-family: var(--sans);
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+
+  .share-btn:hover { background: rgba(46,110,100,0.22); }
+
+  .passport-empty {
+    color: var(--text-on-paper-dim);
+    font-size: 0.88rem;
+    padding: 1.5rem 0;
+    text-align: center;
+  }
+
+  /* ---- Directory ---- */
+
+  .directory-select {
+    margin-bottom: 1rem;
+  }
+
+  .directory-select select {
+    background: rgba(0,0,0,0.25);
+    border: 1px solid rgba(233,230,218,0.18);
+    color: var(--text-on-ink);
+    padding: 0.55rem 0.7rem;
+    border-radius: 5px;
+    font-family: var(--sans);
+    font-size: 0.86rem;
+  }
+
+  .directory-count {
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    color: var(--gold);
+    margin-bottom: 0.8rem;
+  }
+
+  .directory-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .directory-row {
+    background: rgba(233,230,218,0.05);
+    border: 1px solid rgba(233,230,218,0.1);
+    border-radius: 5px;
+    padding: 0.6rem 0.9rem;
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--text-on-ink-dim);
+  }
+
+  .directory-row .code { color: var(--text-on-ink); }
+
+  /* ---- Modal (mock Selfie Check) ---- */
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(16,26,46,0.82);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    z-index: 50;
+  }
+
+  .modal-backdrop.open { display: flex; }
+
+  .modal {
+    background: var(--paper);
+    color: var(--text-on-paper);
+    border-radius: 10px;
+    padding: 1.8rem;
+    max-width: 380px;
+    width: 100%;
+    text-align: center;
+  }
+
+  .scan-ring {
+    width: 84px;
+    height: 84px;
+    margin: 0 auto 1.1rem;
+    border-radius: 50%;
+    border: 3px solid var(--teal);
+    border-top-color: var(--gold);
+    animation: spin 1.1s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .modal h3 {
+    font-family: var(--serif);
+    font-size: 1.15rem;
+    margin: 0 0 0.4rem;
+  }
+
+  .modal p {
+    color: var(--text-on-paper-dim);
+    font-size: 0.86rem;
+    line-height: 1.5;
+    margin: 0 0 1.2rem;
+  }
+
+  .modal .mock-note {
+    background: rgba(176,139,79,0.14);
+    border: 1px solid rgba(176,139,79,0.3);
+    border-radius: 6px;
+    padding: 0.6rem 0.7rem;
+    font-size: 0.76rem;
+    color: var(--text-on-paper-dim);
+    text-align: left;
+    margin-bottom: 1rem;
+  }
+
+  .modal input {
+    width: 100%;
+    padding: 0.6rem 0.7rem;
+    border: 1px solid rgba(43,42,40,0.2);
+    border-radius: 5px;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 0.6rem;
+  }
+
+  .modal-actions button {
+    flex: 1;
+    padding: 0.6rem;
+    border-radius: 5px;
+    border: none;
+    font-family: var(--sans);
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .modal-actions .verify { background: var(--crimson); color: var(--paper); }
+  .modal-actions .cancel { background: rgba(43,42,40,0.08); color: var(--text-on-paper); }
+
+  footer {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 0 1.5rem 3rem;
+    color: var(--text-on-ink-dim);
+    font-size: 0.78rem;
+    line-height: 1.6;
+  }
+</style>
+<script type="module">
+  // Intercept fetch to log actual raw requests/responses to World's domains,
+  // since the SDK reduces everything to a generic errorCode otherwise.
+  window.__worldNetworkLog = [];
+  const originalFetch = window.fetch;
+  window.fetch = async function (...args) {
+    const url = typeof args[0] === 'string' ? args[0] : args[0]?.url || '';
+    const isWorldRequest = /worldcoin|world\.org|toolsforhumanity/i.test(url);
+    if (!isWorldRequest) return originalFetch.apply(this, args);
+
+    const entry = { url, request: args[1] || {}, timestamp: new Date().toISOString() };
+    try {
+      const res = await originalFetch.apply(this, args);
+      const clone = res.clone();
+      let body = null;
+      try { body = await clone.text(); } catch (e) { body = '(could not read body)'; }
+      entry.status = res.status;
+      entry.responseBody = body;
+    } catch (err) {
+      entry.fetchError = err.message;
+    }
+    window.__worldNetworkLog.push(entry);
+    console.log('[World network]', entry);
+    return originalFetch.apply(this, args);
+  };
+
+  window.__idkitLoadPromiseModule = import('https://esm.sh/react@18.3.1').then(() => {});
+</script>
+<script type="module">
+  import React from 'https://esm.sh/react@18.3.1';
+  import { createRoot } from 'https://esm.sh/react-dom@18.3.1/client';
+  import { useIDKitRequest, selfieCheckLegacy } from 'https://esm.sh/@worldcoin/idkit@4.2.3?deps=react@18.3.1,react-dom@18.3.1';
+
+  window.__idkitImportUrl = 'https://esm.sh/@worldcoin/idkit@4.2.3?deps=react@18.3.1,react-dom@18.3.1';
+  fetch(window.__idkitImportUrl, { method: 'HEAD' })
+    .then((r) => { window.__idkitResolvedUrl = r.url; })
+    .catch(() => {});
+
+  const WORLD_APP_ID = 'app_23ecc48cc0a9c68dfa740469567e2855';
+  window.__worldAppId = WORLD_APP_ID;
+  window.__idkitTriggers = {};
+  window.__idkitDebugLog = [];
+
+  function IDKitBridge({ eventId }) {
+    const action = `checkin-${eventId}`;
+    const [rpContext, setRpContext] = React.useState(null);
+
+    React.useEffect(() => {
+      fetch('/api/rp-context?action=' + encodeURIComponent(action))
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.error) {
+            console.error('rp-context error:', data.error, data.message);
+            window.__rpContextError = data.error + ': ' + (data.message || '');
+          } else {
+            setRpContext(data);
+          }
+        })
+        .catch((err) => {
+          window.__rpContextError = err.message;
+        });
+    }, []);
+
+    const flow = useIDKitRequest({
+      app_id: WORLD_APP_ID,
+      action,
+      rp_context: rpContext,
+      allow_legacy_proofs: true,
+      return_to: window.location.href,
+      preset: selfieCheckLegacy({ signal: action }),
+    });
+
+    React.useEffect(() => {
+      window.__idkitTriggers[eventId] = flow.open;
+      window.__idkitDebugLog.push({ eventId, flowKeys: Object.keys(flow), flow });
+    }, [flow]);
+
+    React.useEffect(() => {
+      window.dispatchEvent(new CustomEvent('idkit-state', {
+        detail: {
+          eventId,
+          connectorURI: flow.connectorURI,
+          isAwaitingUserConnection: flow.isAwaitingUserConnection,
+          isAwaitingUserConfirmation: flow.isAwaitingUserConfirmation,
+          isInWorldApp: flow.isInWorldApp,
+        },
+      }));
+      if (flow.isSuccess && flow.result) {
+        window.dispatchEvent(new CustomEvent('idkit-success', { detail: { eventId, proof: flow.result } }));
+      }
+      if (flow.isError) {
+        let report = null;
+        try {
+          report = typeof flow.getDebugReport === 'function' ? flow.getDebugReport() : null;
+        } catch (e) {
+          report = 'getDebugReport threw: ' + e.message;
+        }
+        window.__lastDebugReport = report;
+
+        // Dump every serializable field on the flow object itself, so we
+        // don't miss anything by only picking specific keys.
+        const fullFlowDump = {};
+        for (const key of Object.keys(flow)) {
+          const val = flow[key];
+          if (typeof val === 'function') continue;
+          try {
+            JSON.stringify(val);
+            fullFlowDump[key] = val;
+          } catch (e) {
+            fullFlowDump[key] = '[unserializable]';
+          }
+        }
+        window.__lastFullFlowDump = fullFlowDump;
+
+        window.dispatchEvent(new CustomEvent('idkit-error', {
+          detail: {
+            eventId,
+            error: flow.errorCode,
+            connectorURI: flow.connectorURI,
+            isInWorldApp: flow.isInWorldApp,
+            action,
+            preset: 'selfieCheckLegacy',
+            appId: WORLD_APP_ID,
+            debugReport: report,
+            fullFlowDump,
+          },
+        }));
+      }
+    }, [flow.connectorURI, flow.isAwaitingUserConnection, flow.isAwaitingUserConfirmation, flow.isSuccess, flow.isError, flow.isInWorldApp]);
+
+    return null;
+  }
+
+  function App() {
+    const [eventIds, setEventIds] = React.useState([]);
+    React.useEffect(() => {
+      fetch('/api/events').then((r) => r.json()).then((events) => setEventIds(events.map((e) => e.id)));
+    }, []);
+    return React.createElement(
+      React.Fragment,
+      null,
+      eventIds.map((id) => React.createElement(IDKitBridge, { key: id, eventId: id }))
+    );
+  }
+
+  const mountPoint = document.createElement('div');
+  mountPoint.id = 'idkit-bridge-root';
+  mountPoint.style.display = 'none';
+  document.body.appendChild(mountPoint);
+  createRoot(mountPoint).render(React.createElement(App));
+
+  window.__idkitReady = true;
+</script>
+</head>
+<body>
+
+
+<header>
+  <h1 class="wordmark">Hack<span>Pass</span></h1>
+  <p class="lede">A verified passport for hackathon builders. Selfie Check confirms a real, unique human checked in, so an attendance stamp can't be faked or claimed twice.</p>
+</header>
+
+<main>
+  <section>
+    <h2>Check into an event</h2>
+    <p class="section-note">Each check-in requires Selfie Check. The same verified person can only check into a given event once, so try it twice below to see it get blocked.</p>
+    <div class="ticket-grid" id="eventGrid"></div>
+  </section>
+
+  <section>
+    <h2>Your passport, verified for anyone</h2>
+    <p class="section-note">Every event an identity has checked into, as a collected stamp. Since this looks up by identity key alone, anyone can paste in a code to verify a claimed badge is real, not just its owner.</p>
+    <div class="identity-row">
+      <label for="passportKey">Identity key</label>
+      <input id="passportKey" placeholder="the identity you checked in with" />
+      <button id="viewPassportBtn">View passport</button>
+    </div>
+    <div class="passport-page">
+      <div class="id-line" id="passportId">No identity looked up yet.</div>
+      <div class="stamp-grid" id="stampGrid">
+        <div class="passport-empty">Check into an event, then look up your passport.</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Public directory</h2>
+    <p class="section-note">Verified attendees per event, shown as masked identity codes. Never names or biometric data.</p>
+    <div class="directory-select">
+      <select id="directorySelect"></select>
+    </div>
+    <div class="directory-count" id="directoryCount"></div>
+    <div class="directory-list" id="directoryList"></div>
+  </section>
+</main>
+
+<footer>
+  Selfie Check integration is currently mocked pending Beta access approval from World. In the real flow, the identity key below is replaced by the nullifier hash returned from a completed IDKit Selfie Check proof.
+  <br><br>
+  <button id="debugBtn" style="padding: 0.5rem 1rem; border-radius: 6px; border: 1px solid rgba(233,230,218,0.3); background: none; color: var(--text-on-ink-dim); font-family: var(--mono); font-size: 0.75rem; cursor: pointer;">Check IDKit bridge status</button>
+  <div id="debugOutput" style="margin-top: 0.7rem; font-family: var(--mono); font-size: 0.8rem; color: var(--gold); white-space: pre-wrap; max-width: 700px;"></div>
+</footer>
+
+<script>
+  document.getElementById('debugBtn').addEventListener('click', () => {
+    const out = document.getElementById('debugOutput');
+    const triggers = window.__idkitTriggers || {};
+    const triggerIds = Object.keys(triggers);
+    let details = 'Bridge ready: ' + !!window.__idkitReady + '\n';
+    details += 'RP context error: ' + (window.__rpContextError || '(none)') + '\n';
+    details += 'Last trigger call result: ' + (window.__lastTriggerResult || '(not called yet)') + '\n';
+    details += 'Last trigger error: ' + (window.__lastTriggerError || '(none)') + '\n';
+    details += 'Last debug report: ' + JSON.stringify(window.__lastDebugReport || null) + '\n';
+    const netLog = window.__worldNetworkLog || [];
+    details += '\n--- World network requests (' + netLog.length + ') ---\n';
+    netLog.forEach((entry, i) => {
+      details += `[${i}] ${entry.url}\n  status: ${entry.status || '(none)'}\n  body: ${(entry.responseBody || entry.fetchError || '(none)').slice(0, 500)}\n`;
+    });
+    details += 'Triggers registered for events: ' + (triggerIds.length ? triggerIds.join(', ') : '(none yet)') + '\n';
+    const log = window.__idkitDebugLog || [];
+    if (log.length) {
+      const last = log[log.length - 1];
+      details += 'Last flow object keys: ' + last.flowKeys.join(', ') + '\n';
+      try {
+        details += 'connectorURI (full): ' + (last.flow.connectorURI || '(null)') + '\n';
+        details += 'Flow snapshot: ' + JSON.stringify(last.flow, (k, v) => typeof v === 'function' ? '[function]' : v);
+      } catch (e) {
+        details += 'Flow snapshot: (could not stringify)';
+      }
+    } else {
+      details += 'No flow data logged yet.';
+    }
+    out.textContent = details;
+  });
+</script>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <div class="scan-ring" id="scanRing"></div>
+    <h3 id="modalTitle">Selfie Check</h3>
+    <p id="modalSubtitle">Simulating the World App camera flow for <strong id="modalEventName"></strong>.</p>
+
+    <div id="realQrView" style="display: none;">
+      <img id="qrImage" style="width: 200px; height: 200px; margin: 0 auto 1rem; display: block; border-radius: 8px;" />
+      <p style="font-size: 0.8rem; word-break: break-all;">Scan with World App, or on your phone <a id="qrLink" href="#" target="_blank">tap here to open directly</a>.</p>
+      <p id="realStatusText" style="font-weight: 600; color: var(--teal);"></p>
+    </div>
+
+    <div id="waitingView">
+      <p id="waitingStatusText" style="text-align: center; font-weight: 600;">Requesting camera access…</p>
+      <p id="waitingErrorText" style="display: none; text-align: center; color: #b3261e; font-size: 0.85rem; margin-top: 0.5rem;"></p>
+    </div>
+
+    <div id="fallbackView" style="display: none;">
+      <div class="mock-note">Selfie Check didn't complete. As a fallback, enter an identity key to simulate a completed proof.</div>
+      <input id="identityInput" placeholder="e.g. builder-01" />
+    </div>
+
+    <div class="modal-actions">
+      <button class="cancel" id="modalCancel">Cancel</button>
+      <button class="verify" id="modalVerify">Verify</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const eventGrid = document.getElementById('eventGrid');
+  const directorySelect = document.getElementById('directorySelect');
+  const directoryCount = document.getElementById('directoryCount');
+  const directoryList = document.getElementById('directoryList');
+  const modalBackdrop = document.getElementById('modalBackdrop');
+  const modalEventName = document.getElementById('modalEventName');
+  const identityInput = document.getElementById('identityInput');
+  const modalCancel = document.getElementById('modalCancel');
+  const modalVerify = document.getElementById('modalVerify');
+  const passportKey = document.getElementById('passportKey');
+  const passportId = document.getElementById('passportId');
+  const stampGrid = document.getElementById('stampGrid');
+  const viewPassportBtn = document.getElementById('viewPassportBtn');
+
+  let events = [];
+  let activeEventId = null;
+
+  async function loadEvents() {
+    const res = await fetch('/api/events');
+    events = await res.json();
+    renderEventGrid();
+    renderDirectorySelect();
+  }
+
+  function renderEventGrid() {
+    eventGrid.innerHTML = '';
+    for (const ev of events) {
+      const ticket = document.createElement('div');
+      ticket.className = 'ticket';
+      ticket.innerHTML = `
+        <div class="ticket-main">
+          <div class="ticket-event">${ev.name}</div>
+          <div class="ticket-date">${ev.date}</div>
+          <button data-event="${ev.id}">Verify with Selfie Check</button>
+          <div class="ticket-status" id="status-${ev.id}"></div>
+          <button class="fake-claim-btn" data-fake-event="${ev.id}">Try to claim without verifying</button>
+        </div>
+        <div class="ticket-stub">BOARDING · HACKPASS</div>
+      `;
+      eventGrid.appendChild(ticket);
+    }
+    eventGrid.querySelectorAll('button[data-event]').forEach((btn) => {
+      btn.addEventListener('click', () => openModalWithCamera(btn.dataset.event));
+    });
+    eventGrid.querySelectorAll('button[data-fake-event]').forEach((btn) => {
+      btn.addEventListener('click', () => tryFakeClaim(btn.dataset.fakeEvent));
+    });
+  }
+
+  async function tryFakeClaim(eventId) {
+    const statusEl = document.getElementById(`status-${eventId}`);
+    const res = await fetch('/api/fake-claim', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ eventId }),
+    });
+    const data = await res.json();
+    statusEl.className = 'ticket-status blocked';
+    statusEl.textContent = data.message;
+  }
+
+  function renderDirectorySelect() {
+    directorySelect.innerHTML = events
+      .map((ev) => `<option value="${ev.id}">${ev.name}</option>`)
+      .join('');
+    directorySelect.addEventListener('change', () => loadDirectory(directorySelect.value));
+    if (events.length) loadDirectory(events[0].id);
+  }
+
+  function openModal(eventId) {
+    activeEventId = eventId;
+    const ev = events.find((e) => e.id === eventId);
+    modalEventName.textContent = ev ? ev.name : eventId;
+    document.getElementById('realQrView').style.display = 'none';
+    document.getElementById('waitingView').style.display = 'block';
+    document.getElementById('waitingStatusText').style.display = 'block';
+    document.getElementById('waitingStatusText').textContent = 'Requesting camera access…';
+    document.getElementById('waitingErrorText').style.display = 'none';
+    document.getElementById('fallbackView').style.display = 'none';
+    modalVerify.style.display = 'none';
+    modalBackdrop.classList.add('open');
+  }
+
+  function openModalWithCamera(eventId) {
+    openModal(eventId);
+
+    const trigger = window.__idkitTriggers && window.__idkitTriggers[eventId];
+    if (trigger && typeof trigger === 'function') {
+      try {
+        const maybePromise = trigger();
+        window.__lastTriggerResult = 'called OK, return value type: ' + typeof maybePromise;
+        window.__idkitTimeoutId = setTimeout(() => {
+          console.warn('IDKit request timed out with no response after 10s.');
+          showIdkitError(eventId, 'Selfie Check request timed out with no response after 10 seconds.', {
+            note: 'No connectorURI, success, or error was received from IDKit in time.',
+            action: `checkin-${eventId}`,
+            appId: window.__worldAppId,
+            sdkModuleUrl: window.__idkitResolvedUrl || window.__idkitImportUrl,
+            lastDebugReport: window.__lastDebugReport || null,
+          });
+        }, 10000);
+        if (maybePromise && typeof maybePromise.catch === 'function') {
+          maybePromise.catch((err) => {
+            window.__lastTriggerError = (err && err.message) || String(err);
+            console.error('IDKit real flow failed:', err);
+            showIdkitError(eventId, (err && err.message) || 'Selfie Check failed to start.', {
+              caughtFrom: 'trigger() promise rejection',
+              errorName: err && err.name,
+              errorStack: err && err.stack,
+            });
+          });
+        }
+      } catch (err) {
+        window.__lastTriggerError = (err && err.message) || String(err);
+        console.error('IDKit trigger threw synchronously:', err);
+        showIdkitError(eventId, err.message || 'Selfie Check failed to start.', {
+          caughtFrom: 'trigger() synchronous throw',
+          errorName: err.name,
+          errorStack: err.stack,
+        });
+      }
+    } else {
+      window.__lastTriggerError = 'No trigger function found for event: ' + eventId;
+      showIdkitError(eventId, 'Selfie Check is not ready yet. Please try again in a moment.');
+    }
+  }
+
+  function closeModal() {
+    modalBackdrop.classList.remove('open');
+    activeEventId = null;
+  }
+
+  modalCancel.addEventListener('click', closeModal);
+
+  window.addEventListener('idkit-success', async (e) => {
+    if (window.__idkitTimeoutId) {
+      clearTimeout(window.__idkitTimeoutId);
+      window.__idkitTimeoutId = null;
+    }
+    const { eventId, proof } = e.detail;
+    const statusEl = document.getElementById(`status-${eventId}`);
+    const res = await fetch('/api/checkin-verified', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ eventId, proof, action: `checkin-${eventId}` }),
+    });
+    const data = await res.json();
+
+    if (res.status === 201) {
+      statusEl.className = 'ticket-status ok';
+      statusEl.textContent = `Verified · stamp added at ${new Date(data.record.timestamp).toLocaleTimeString()}`;
+      passportKey.value = data.record.identityHash;
+    } else {
+      statusEl.className = 'ticket-status blocked';
+      statusEl.textContent = data.message || 'Verification failed.';
+    }
+    closeModal();
+    modalVerify.disabled = false;
+    modalVerify.textContent = 'Verify';
+  });
+
+  function showIdkitError(eventId, message, details) {
+    if (eventId !== activeEventId) return;
+    if (window.__idkitTimeoutId) {
+      clearTimeout(window.__idkitTimeoutId);
+      window.__idkitTimeoutId = null;
+    }
+    document.getElementById('realQrView').style.display = 'none';
+    document.getElementById('waitingStatusText').style.display = 'none';
+    const errEl = document.getElementById('waitingErrorText');
+    errEl.style.display = 'block';
+    let fullText = message;
+    if (details) {
+      fullText += '\n\n' + JSON.stringify(details, null, 2);
+    }
+    errEl.textContent = fullText;
+    errEl.style.whiteSpace = 'pre-wrap';
+    errEl.style.textAlign = 'left';
+    errEl.style.fontFamily = 'monospace';
+    errEl.style.fontSize = '0.7rem';
+    errEl.style.maxHeight = '240px';
+    errEl.style.overflowY = 'auto';
+
+    // Safety net: reveal the fallback identity-key path so the app always
+    // has a working way to complete check-in, even if the real Selfie
+    // Check flow errors.
+    document.getElementById('fallbackView').style.display = 'block';
+    identityInput.value = '';
+    identityInput.focus();
+
+    modalVerify.style.display = 'inline-block';
+    modalVerify.disabled = false;
+    modalVerify.textContent = 'Verify';
+  }
+
+  window.addEventListener('idkit-error', (e) => {
+    console.error('IDKit error, full detail:', e.detail);
+    showIdkitError(e.detail.eventId, 'Selfie Check error: ' + (e.detail.error || 'unknown'), {
+      errorCode: e.detail.error,
+      connectorURI: e.detail.connectorURI || null,
+      isInWorldApp: e.detail.isInWorldApp,
+      action: e.detail.action,
+      preset: e.detail.preset,
+      appId: e.detail.appId,
+      sdkModuleUrl: window.__idkitResolvedUrl || window.__idkitImportUrl,
+      debugReport: e.detail.debugReport,
+      fullFlowDump: e.detail.fullFlowDump,
+    });
+  });
+
+  window.addEventListener('idkit-state', (e) => {
+    const { eventId, connectorURI, isAwaitingUserConnection, isAwaitingUserConfirmation, isInWorldApp } = e.detail;
+    if (eventId !== activeEventId) return;
+
+    const realView = document.getElementById('realQrView');
+    const waitingView = document.getElementById('waitingView');
+    const statusText = document.getElementById('realStatusText');
+    const qrImage = document.getElementById('qrImage');
+    const qrLink = document.getElementById('qrLink');
+
+    if (connectorURI) {
+      if (window.__idkitTimeoutId) {
+        clearTimeout(window.__idkitTimeoutId);
+        window.__idkitTimeoutId = null;
+      }
+      realView.style.display = 'block';
+      waitingView.style.display = 'none';
+      document.getElementById('fallbackView').style.display = 'none';
+      qrImage.src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=' + encodeURIComponent(connectorURI);
+      qrLink.href = connectorURI;
+
+      if (isAwaitingUserConfirmation) {
+        statusText.textContent = 'Connected — confirm Selfie Check on your phone...';
+      } else if (isAwaitingUserConnection) {
+        statusText.textContent = 'Waiting for you to scan or open on your phone...';
+      } else {
+        statusText.textContent = '';
+      }
+    }
+  });
+
+  modalVerify.addEventListener('click', async () => {
+    if (!activeEventId) return;
+    const identityKey = identityInput.value.trim();
+    if (!identityKey) return;
+
+    const statusEl = document.getElementById(`status-${activeEventId}`);
+    modalVerify.disabled = true;
+    modalVerify.textContent = 'Verifying…';
+
+    try {
+      const res = await fetch('/api/checkin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eventId: activeEventId, identityKey }),
+      });
+      const data = await res.json();
+
+      if (res.status === 201) {
+        statusEl.className = 'ticket-status ok';
+        statusEl.textContent = `Verified · stamp added at ${new Date(data.record.timestamp).toLocaleTimeString()}`;
+      } else if (res.status === 409) {
+        statusEl.className = 'ticket-status blocked';
+        statusEl.textContent = `Blocked · ${data.message}`;
+      } else {
+        statusEl.className = 'ticket-status blocked';
+        statusEl.textContent = data.error || 'Something went wrong.';
+      }
+
+      passportKey.value = identityKey;
+      await loadPassport(identityKey);
+      await loadDirectory(activeEventId);
+    } finally {
+      modalVerify.disabled = false;
+      modalVerify.textContent = 'Verify';
+      closeModal();
+    }
+  });
+
+  async function loadPassport(identityKey) {
+    if (!identityKey) return;
+    const res = await fetch(`/api/passport/${encodeURIComponent(identityKey)}`);
+    const data = await res.json();
+    passportId.textContent = `Identity ${data.identityMasked}`;
+
+    if (!data.stamps.length) {
+      stampGrid.innerHTML = '<div class="passport-empty">No verified stamps yet for this identity.</div>';
+      return;
+    }
+
+    stampGrid.innerHTML = data.stamps
+      .map(
+        (s, i) => `
+        <div class="stamp-wrap">
+          <div class="stamp">
+            <div class="name">${s.event.name}</div>
+            <div class="date">${new Date(s.record.timestamp).toLocaleDateString()}</div>
+          </div>
+          <button class="share-btn" data-stamp-index="${i}">Share badge</button>
+        </div>
+      `
+      )
+      .join('');
+
+    stampGrid.querySelectorAll('.share-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const s = data.stamps[Number(btn.dataset.stampIndex)];
+        downloadBadgeImage(s.event.name, data.identityMasked, s.record.timestamp);
+      });
+    });
+  }
+
+  function downloadBadgeImage(eventName, identityMasked, timestamp) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 800;
+    canvas.height = 450;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#16213A';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = '#E8E2CF';
+    ctx.fillRect(40, 40, canvas.width - 80, canvas.height - 80);
+
+    ctx.strokeStyle = '#2E6E64';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(canvas.width - 160, canvas.height / 2, 90, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.arc(canvas.width - 160, canvas.height / 2, 78, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#2B2A28';
+    ctx.font = 'bold 22px Georgia';
+    ctx.fillText('HackPass', 80, 100);
+
+    ctx.fillStyle = '#6B6558';
+    ctx.font = '14px Consolas';
+    ctx.fillText('VERIFIED ATTENDANCE', 80, 130);
+
+    ctx.fillStyle = '#2B2A28';
+    ctx.font = 'bold 30px Georgia';
+    wrapText(ctx, eventName, 80, 200, 480, 34);
+
+    ctx.fillStyle = '#6B6558';
+    ctx.font = '15px Consolas';
+    ctx.fillText(`Identity ${identityMasked}`, 80, 320);
+    ctx.fillText(new Date(timestamp).toLocaleString(), 80, 345);
+
+    ctx.fillStyle = '#2E6E64';
+    ctx.font = 'bold 13px Georgia';
+    ctx.textAlign = 'center';
+    ctx.fillText('VERIFIED', canvas.width - 160, canvas.height / 2 - 4);
+    ctx.font = '11px Consolas';
+    ctx.fillText('via Selfie Check', canvas.width - 160, canvas.height / 2 + 14);
+    ctx.textAlign = 'left';
+
+    const link = document.createElement('a');
+    link.download = `hackpass-badge-${eventName.replace(/\s+/g, '-').toLowerCase()}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
+
+  function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+    const words = text.split(' ');
+    let line = '';
+    let lineY = y;
+    for (const word of words) {
+      const testLine = line + word + ' ';
+      if (ctx.measureText(testLine).width > maxWidth && line !== '') {
+        ctx.fillText(line, x, lineY);
+        line = word + ' ';
+        lineY += lineHeight;
+      } else {
+        line = testLine;
+      }
+    }
+    ctx.fillText(line, x, lineY);
+  }
+
+  viewPassportBtn.addEventListener('click', () => loadPassport(passportKey.value.trim()));
+
+  async function loadDirectory(eventId) {
+    const res = await fetch(`/api/directory/${eventId}`);
+    const data = await res.json();
+    directoryCount.textContent = `${data.count} verified attendee${data.count === 1 ? '' : 's'}`;
+    directoryList.innerHTML = data.records.length
+      ? data.records
+          .map(
+            (r) => `
+          <div class="directory-row">
+            <span class="code">${r.identityMasked}</span>
+            <span>${new Date(r.timestamp).toLocaleString()}</span>
+          </div>
+        `
+          )
+          .join('')
+      : '<div class="passport-empty">No verified attendees yet.</div>';
+  }
+
+  loadEvents();
+</script>
+
+</body>
+</html>
+

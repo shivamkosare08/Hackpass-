@@ -1,0 +1,244 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<title>Minimal Selfie Check Test</title>
+<style>
+  body { font-family: monospace; background: #111; color: #0f0; padding: 2rem; white-space: pre-wrap; word-break: break-all; }
+  h1 { color: #fff; }
+  button { padding: 0.8rem 1.5rem; font-size: 1rem; margin-bottom: 1rem; cursor: pointer; }
+  #out { background: #000; padding: 1rem; border: 1px solid #0f0; min-height: 200px; }
+</style>
+</head>
+<body>
+<h1>Minimal Selfie Check Test (idkit-core, no React)</h1>
+<p>Origin: <span id="origin"></span></p>
+<p>App ID: app_23ecc48cc0a9c68dfa740469567e2855</p>
+<p>Action: checkin-ethonline-2026 (reusing an already-registered action)</p>
+<button id="runBtn">Run isolated test</button>
+<div id="out">Click the button above.</div>
+
+<script type="module">
+  window.__worldNetworkLog = [];
+  const originalFetch = window.fetch;
+  window.fetch = async function (...args) {
+    const url = typeof args[0] === 'string' ? args[0] : args[0]?.url || '';
+    const isWorldRequest = true; // log everything now, to catch WASM/CDN chunk loads too
+    if (!isWorldRequest) return originalFetch.apply(this, args);
+    const entry = { url, timestamp: new Date().toISOString() };
+    try {
+      const res = await originalFetch.apply(this, args);
+      const clone = res.clone();
+      entry.status = res.status;
+      try { entry.responseBody = await clone.text(); } catch (e) { entry.responseBody = '(unreadable)'; }
+    } catch (err) {
+      entry.fetchError = err.message;
+    }
+    window.__worldNetworkLog.push(entry);
+    console.log('[World network]', entry);
+    return originalFetch.apply(this, args);
+  };
+</script>
+<script type="module">
+  document.getElementById('origin').textContent = window.location.origin;
+  const out = document.getElementById('out');
+  const log = (msg, data) => {
+    out.textContent += '\n\n=== ' + msg + ' ===\n' + JSON.stringify(data, (k, v) => typeof v === 'function' ? '[function]' : v, 2);
+  };
+
+  window.__cspViolations = [];
+  document.addEventListener('securitypolicyviolation', (e) => {
+    window.__cspViolations.push({
+      blockedURI: e.blockedURI,
+      violatedDirective: e.violatedDirective,
+      sourceFile: e.sourceFile,
+      lineNumber: e.lineNumber,
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  window.__iframeSnapshot = () => Array.from(document.querySelectorAll('iframe')).map((f) => ({
+    src: f.src,
+    id: f.id,
+    className: f.className,
+  }));
+
+  window.__worldXHRLog = [];
+  const OriginalXHR = window.XMLHttpRequest;
+  window.XMLHttpRequest = function () {
+    const xhr = new OriginalXHR();
+    const originalOpen = xhr.open;
+    let urlRef = '';
+    xhr.open = function (method, url, ...rest) {
+      urlRef = url;
+      return originalOpen.call(this, method, url, ...rest);
+    };
+    xhr.addEventListener('loadend', function () {
+      if (true) {
+        window.__worldXHRLog.push({
+          url: urlRef,
+          status: xhr.status,
+          statusText: xhr.statusText,
+          responseText: (xhr.responseText || '').slice(0, 500),
+          timestamp: new Date().toISOString(),
+        });
+      }
+    });
+    xhr.addEventListener('error', function () {
+      if (true) {
+        window.__worldXHRLog.push({ url: urlRef, networkError: true, timestamp: new Date().toISOString() });
+      }
+    });
+    return xhr;
+  };
+  window.XMLHttpRequest.prototype = OriginalXHR.prototype;
+
+  window.__worldWSLog = [];
+  const OriginalWebSocket = window.WebSocket;
+  window.WebSocket = function (url, protocols) {
+    const isWorld = /worldcoin|world\.org|toolsforhumanity/i.test(url);
+    const ws = protocols ? new OriginalWebSocket(url, protocols) : new OriginalWebSocket(url);
+    if (isWorld) {
+      const entry = { url, events: [] };
+      window.__worldWSLog.push(entry);
+      ws.addEventListener('open', () => entry.events.push({ type: 'open', time: new Date().toISOString() }));
+      ws.addEventListener('close', (e) => entry.events.push({ type: 'close', code: e.code, reason: e.reason, time: new Date().toISOString() }));
+      ws.addEventListener('error', (e) => entry.events.push({ type: 'error', time: new Date().toISOString() }));
+      ws.addEventListener('message', (e) => entry.events.push({ type: 'message', data: String(e.data).slice(0, 300), time: new Date().toISOString() }));
+    }
+    return ws;
+  };
+  window.WebSocket.prototype = OriginalWebSocket.prototype;
+
+  document.getElementById('runBtn').addEventListener('click', async () => {
+    out.textContent = 'Starting...';
+    window.__testStartTime = performance.now();
+    if (!window.__workerPatched) {
+      window.__workerPatched = true;
+      window.__workersCreated = [];
+      const NativeWorker = window.Worker;
+      window.Worker = function(...args) {
+        window.__workersCreated.push({ url: args[0], timestamp: new Date().toISOString() });
+        return new NativeWorker(...args);
+      };
+      window.Worker.prototype = NativeWorker.prototype;
+    }
+    const APP_ID = 'app_23ecc48cc0a9c68dfa740469567e2855';
+    const ACTION = 'checkin-ethonline-2026';
+
+    try {
+      log('Step 1: fetching rp_context from our own backend', { url: '/api/rp-context?action=' + ACTION });
+      const rpContext = await fetch('/api/rp-context?action=' + ACTION).then((r) => r.json());
+      log('Step 1 result: rp_context received', rpContext);
+
+      log('Step 2: importing idkit-core', {});
+      const mod = await import('https://esm.sh/@worldcoin/idkit-core@4');
+      log('Step 2 result: module exports', Object.keys(mod));
+
+      log('Direct WebCrypto check', {
+        cryptoExists: typeof window.crypto,
+        subtleExists: typeof window.crypto?.subtle,
+        isSecureContext: window.isSecureContext,
+      });
+
+      try {
+        const testDigest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode('test'));
+        log('WebCrypto digest test', { success: true, byteLength: testDigest.byteLength });
+      } catch (cryptoErr) {
+        log('WebCrypto digest test FAILED', { message: cryptoErr.message, name: cryptoErr.name });
+      }
+
+      if (typeof mod.getSessionCommitment === 'function') {
+        try {
+          const commitment = await mod.getSessionCommitment();
+          log('getSessionCommitment() direct call', { success: true, result: commitment });
+        } catch (commitErr) {
+          log('getSessionCommitment() direct call FAILED', { message: commitErr.message, name: commitErr.name, stack: commitErr.stack });
+        }
+      }
+
+      const { IDKit, selfieCheckLegacy } = mod;
+      if (!IDKit) {
+        log('FATAL', { error: 'IDKit export not found in @worldcoin/idkit-core', availableExports: Object.keys(mod) });
+        return;
+      }
+
+      const preset = selfieCheckLegacy ? selfieCheckLegacy({ signal: ACTION }) : null;
+      log('Step 3: preset created', { presetExists: !!preset, preset });
+
+      const requestConfig = {
+        app_id: APP_ID,
+        action: ACTION,
+        rp_context: rpContext,
+        allow_legacy_proofs: true,
+      };
+      log('Step 4: BEFORE calling IDKit.request() - exact config being sent', requestConfig);
+      log('Iframes present BEFORE call', window.__iframeSnapshot());
+
+      // Poll for iframes every 50ms during the call, since one might be
+      // created and removed quickly before we can inspect it after the fact.
+      const iframePolls = [];
+      const pollInterval = setInterval(() => {
+        const frames = window.__iframeSnapshot();
+        if (frames.length) iframePolls.push({ time: new Date().toISOString(), frames });
+      }, 50);
+
+      let request;
+      try {
+        request = await IDKit.request(requestConfig).preset(preset);
+        log('Step 5: AFTER IDKit.request() - raw request object', {
+          connectorURI: request.connectorURI,
+          keys: Object.keys(request),
+        });
+      } catch (err) {
+        clearInterval(pollInterval);
+        log('Iframe polling results (any that appeared and vanished)', iframePolls);
+        log('Step 5 THREW AN ERROR', {
+          message: err.message,
+          stack: err.stack,
+          name: err.name,
+          fullError: JSON.stringify(err, Object.getOwnPropertyNames(err)),
+        });
+        log('Network log so far (after error)', window.__worldNetworkLog || 'not available on this page');
+        log('WebSocket log (after error)', window.__worldWSLog || 'not available on this page');
+        log('XHR log (after error)', window.__worldXHRLog || 'not available on this page');
+        log('Iframes present at time of error', window.__iframeSnapshot());
+
+        log('Web Workers created during this run (checks if WASM spawns an isolated fetch context invisible to our instrumentation)', window.__workersCreated);
+
+        // Browser-level Performance API sees EVERY network request regardless
+        // of how it was made (fetch, XHR, or a cached native reference that
+        // bypassed our monkey-patches entirely). This is our last, most
+        // reliable check.
+        const allResources = performance.getEntriesByType('resource')
+          .filter(r => r.startTime > (window.__testStartTime || 0))
+          .map(r => ({
+            name: r.name,
+            initiatorType: r.initiatorType,
+            startTime: r.startTime.toFixed(1),
+            duration: r.duration.toFixed(1),
+            transferSize: r.transferSize,
+            responseStatus: r.responseStatus || 'n/a',
+          }));
+        log('ALL network resources per Performance API (catches anything monkey-patches missed)', allResources);
+        log('CSP violations captured', window.__cspViolations);
+        return;
+      }
+
+      if (request.connectorURI) {
+        log('SUCCESS: connectorURI generated!', { connectorURI: request.connectorURI });
+        out.innerHTML += '<br><br><a href="' + request.connectorURI + '" target="_blank" style="color:cyan;">Open connector link</a>';
+      } else {
+        log('connectorURI is null/empty even without an exception being thrown', { request });
+      }
+
+      log('Network log so far', window.__worldNetworkLog || 'not available on this page');
+      log('WebSocket log', window.__worldWSLog || 'not available on this page');
+    } catch (err) {
+      log('UNEXPECTED TOP-LEVEL ERROR', { message: err.message, stack: err.stack });
+    }
+  });
+</script>
+</body>
+</html>
+
